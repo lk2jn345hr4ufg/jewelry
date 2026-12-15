@@ -32,6 +32,7 @@
             'Cities' => route('admin.cities.index'),
             'Reviews' => route('admin.reviews.index'),
             'Coupons' => route('admin.coupons.index'),
+            'Blog' => route('admin.posts.index'),
             'Import' => route('admin.import.form'),
             'Website check' => route('admin.sitecheck.index'),
             'Redirects' => route('admin.redirects.index'),

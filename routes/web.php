@@ -15,6 +15,11 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/tools', [\App\Http\Controllers\ToolController::class, 'index'])->name('tools.index');
 Route::get('/tools/{slug}', [\App\Http\Controllers\ToolController::class, 'show'])->name('tools.show');
 
+Route::get('/blog', [\App\Http\Controllers\BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/category/{slug}', [\App\Http\Controllers\BlogController::class, 'category'])->name('blog.category');
+Route::get('/blog/{slug}', [\App\Http\Controllers\BlogController::class, 'show'])->name('blog.show');
+
+Route::get('/sitemap-blog.xml', [\App\Http\Controllers\SitemapController::class, 'blog'])->name('sitemap.blog');
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
 Route::get('/sitemap-pages.xml', [\App\Http\Controllers\SitemapController::class, 'pages'])->name('sitemap.pages');
 Route::get('/sitemap-tools.xml', [\App\Http\Controllers\SitemapController::class, 'tools'])->name('sitemap.tools');
@@ -69,6 +74,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('ai-rewrite', [Admin\AiContentController::class, 'index'])->name('ai.rewrite');
         Route::post('ai-rewrite/run', [Admin\AiContentController::class, 'run'])->name('ai.rewrite.run');
+
+        Route::resource('posts', Admin\PostController::class)->except(['show']);
+        Route::patch('posts/{post}/toggle', [Admin\PostController::class, 'toggle'])->name('posts.toggle');
 
         Route::get('import', [Admin\ImportController::class, 'form'])->name('import.form');
         Route::post('import/preview', [Admin\ImportController::class, 'preview'])->name('import.preview');

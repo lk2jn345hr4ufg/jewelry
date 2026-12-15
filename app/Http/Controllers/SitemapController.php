@@ -15,6 +15,7 @@ class SitemapController extends Controller
         $maps = [
             ['loc' => route('sitemap.pages')],
             ['loc' => route('sitemap.tools')],
+            ['loc' => route('sitemap.blog')],
             ['loc' => route('sitemap.categories')],
             ['loc' => route('sitemap.cities')],
             ['loc' => route('sitemap.businesses')],
@@ -49,6 +50,35 @@ class SitemapController extends Controller
                 'loc' => route('tools.show', $slug),
                 'priority' => '0.8',
                 'freq' => 'monthly',
+            ];
+        }
+
+        return $this->render($urls);
+    }
+
+    /** Blog index, category pages and every live post. */
+    public function blog(): Response
+    {
+        $urls = [['loc' => route('blog.index'), 'priority' => '0.8', 'freq' => 'daily']];
+
+        $categories = \App\Models\Post::live()
+            ->whereNotNull('category')->where('category', '!=', '')
+            ->distinct()->pluck('category');
+
+        foreach ($categories as $category) {
+            $urls[] = [
+                'loc' => route('blog.category', \Illuminate\Support\Str::slug($category)),
+                'priority' => '0.6',
+                'freq' => 'weekly',
+            ];
+        }
+
+        foreach (\App\Models\Post::live()->orderByDesc('published_at')->get() as $post) {
+            $urls[] = [
+                'loc' => route('blog.show', $post),
+                'priority' => '0.7',
+                'freq' => 'monthly',
+                'lastmod' => optional($post->updated_at)->toAtomString(),
             ];
         }
 
