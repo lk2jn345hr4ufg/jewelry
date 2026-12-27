@@ -11,6 +11,9 @@ class CityController extends Controller
 {
     public const PER_PAGE = 9;
 
+    /** From this share of a city's stores, a category page is a near-copy of the city page. */
+    public const DUPLICATE_SHARE = 0.8;
+
     public function show(City $city)
     {
         return $this->renderListing($city, null);
@@ -86,8 +89,28 @@ class CityController extends Controller
             'pages' => $pages,
             'nextOffset' => $offset + $businesses->count(),
             'cityCategories' => $cityCategories,
+            'canonicalUrl' => $this->canonicalFor($city, $category, $total, $page),
             'hasMore' => $page < $pages,
         ]);
+    }
+
+    /**
+     * The city page, when this category holds nearly all of the city's stores;
+     * null keeps the page's own canonical. It switches back by itself once the
+     * city gets enough stores in other categories.
+     */
+    protected function canonicalFor(City $city, ?Category $category, int $total, int $page): ?string
+    {
+        // Thin category pages carry noindex, which must not be mixed with a canonical to another URL.
+        if (! $category || $total < City::MIN_INDEXABLE) {
+            return null;
+        }
+
+        if ($total < $city->activeBusinesses()->count() * self::DUPLICATE_SHARE) {
+            return null;
+        }
+
+        return route('city.show', $city).($page > 1 ? '?page='.$page : '');
     }
 
     public function loadBusinesses(Request $request, City $city)
