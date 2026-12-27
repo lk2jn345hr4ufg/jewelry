@@ -97,14 +97,12 @@ class SitemapController extends Controller
         return $this->render($urls);
     }
 
-    /** Cities that have at least one active business, plus their category pages. */
+    /** Cities with enough live stores to be indexed; thinner ones carry noindex. */
     public function cities(): Response
     {
         $urls = [];
 
-        $cities = City::whereHas('businesses', fn ($q) => $q->where('is_active', true))
-            ->with(['categories'])
-            ->get();
+        $cities = City::has('activeBusinesses', '>=', City::MIN_INDEXABLE)->orderBy('id')->get();
 
         foreach ($cities as $city) {
             $urls[] = ['loc' => route('city.show', $city), 'priority' => '0.7', 'freq' => 'weekly'];

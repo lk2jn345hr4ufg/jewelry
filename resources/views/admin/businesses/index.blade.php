@@ -78,7 +78,7 @@
                             <a href="{{ route('business.show', $business) }}" class="ml-1 text-ink/40 font-normal hover:text-gold" title="View public profile">↗</a>
                         </td>
                         <td class="p-3">{{ $business->category?->name }}</td>
-                        <td class="p-3">{{ $business->city?->name }}</td>
+                        <td class="p-3">{{ $business->city?->full_name }}</td>
                         <td class="p-3">
                             <form method="post" action="{{ route('admin.businesses.toggle', $business) }}" class="inline">
                                 @csrf @method('PATCH')

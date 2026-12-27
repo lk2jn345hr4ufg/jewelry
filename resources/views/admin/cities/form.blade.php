@@ -19,7 +19,7 @@
             </div>
             <div>
                 <label class="form-label" for="state">State / region</label>
-                <input class="field" id="state" name="state" value="{{ old('state', $city->state) }}">
+                <input class="field" id="state" name="state" value="{{ old('state', $city->state) }}" placeholder="NY">
             </div>
             <div>
                 <label class="form-label" for="lat">Latitude</label>
@@ -32,10 +32,16 @@
                 @error('lng')<p class="text-red-700 text-xs mt-1">{{ $message }}</p>@enderror
             </div>
             <div>
-                <label class="form-label" for="population">Population <span class="font-normal text-ink/50">(used to rank "biggest cities")</span></label>
+                <label class="form-label" for="population">Population</label>
                 <input class="field" id="population" name="population" type="number" min="0" value="{{ old('population', $city->population ?? 0) }}">
                 @error('population')<p class="text-red-700 text-xs mt-1">{{ $message }}</p>@enderror
             </div>
+        </div>
+
+        <div>
+            <label class="form-label" for="description">Intro text <span class="font-normal text-ink/50">(shown at the top of the city page)</span></label>
+            <textarea class="field" id="description" name="description" rows="6" maxlength="3000">{{ old('description', $city->description) }}</textarea>
+            @error('description')<p class="text-red-700 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>

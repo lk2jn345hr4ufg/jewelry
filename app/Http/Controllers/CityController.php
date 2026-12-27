@@ -27,10 +27,16 @@ class CityController extends Controller
             ->with(['category', 'city'])
             ->where('city_id', $city->id)
             ->when($category, fn ($q) => $q->where('category_id', $category->id))
-            ->orderBy('name');
+            ->orderBy('name')
+            ->orderBy('id');
 
         $total = (clone $query)->count();
-        $businesses = $query->take(self::PER_PAGE)->get();
+        $page = max(1, (int) request()->query('page', 1));
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        abort_if($page > $pages, 404);
+
+        $offset = ($page - 1) * self::PER_PAGE;
+        $businesses = $query->skip($offset)->take(self::PER_PAGE)->get();
 
         // All active businesses for the map (capped for payload size)
         $mapBusinesses = Business::active()
@@ -47,12 +53,19 @@ class CityController extends Controller
                 'url' => route('business.show', $b),
             ]);
 
-        $biggestCities = City::whereHas('activeBusinesses')
-            ->withCount('activeBusinesses')
-            ->orderByDesc('active_businesses_count')
-            ->orderBy('name')
-            ->take(10)
-            ->get();
+        // Cities that are really close; the biggest ones only when none are.
+        $nearbyCities = $city->nearby($category);
+        $areNearby = $nearbyCities->isNotEmpty();
+        if (! $areNearby) {
+            $inCategory = fn ($q) => $q->when($category, fn ($w) => $w->where('category_id', $category->id));
+            $nearbyCities = City::whereHas('activeBusinesses', $inCategory)
+                ->whereKeyNot($city->id)
+                ->withCount(['activeBusinesses' => $inCategory])
+                ->orderByDesc('active_businesses_count')
+                ->orderBy('name')
+                ->take(10)
+                ->get();
+        }
 
         // Categories connected to this city (admin-managed), fallback to categories with businesses here
         $cityCategories = $city->categories()->orderBy('name')->get();
@@ -67,9 +80,13 @@ class CityController extends Controller
             'businesses' => $businesses,
             'total' => $total,
             'mapBusinesses' => $mapBusinesses,
-            'biggestCities' => $biggestCities,
+            'nearbyCities' => $nearbyCities,
+            'areNearby' => $areNearby,
+            'page' => $page,
+            'pages' => $pages,
+            'nextOffset' => $offset + $businesses->count(),
             'cityCategories' => $cityCategories,
-            'hasMore' => $total > self::PER_PAGE,
+            'hasMore' => $page < $pages,
         ]);
     }
 
@@ -83,7 +100,8 @@ class CityController extends Controller
             ->with(['category', 'city'])
             ->where('city_id', $city->id)
             ->when($category, fn ($q) => $q->where('category_id', $category->id))
-            ->orderBy('name');
+            ->orderBy('name')
+            ->orderBy('id');
 
         $total = (clone $query)->count();
         $businesses = $query->skip($offset)->take(self::PER_PAGE)->get();

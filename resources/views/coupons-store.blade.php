@@ -238,14 +238,6 @@
 
 {{-- FAQ structured data for search engines --}}
 <script type="application/ld+json">
-{!! json_encode([
-    '@context' => 'https://schema.org',
-    '@type' => 'FAQPage',
-    'mainEntity' => collect($faq)->map(fn ($item) => [
-        '@type' => 'Question',
-        'name' => $item['q'],
-        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item['a']],
-    ])->values(),
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+{!! \App\Support\BusinessSeo::json(\App\Support\BusinessSeo::faq($faq)) !!}
 </script>
 @endsection

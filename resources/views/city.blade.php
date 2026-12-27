@@ -3,11 +3,17 @@
 @php
     $pageTitle = $category
         ? "{$category->name} in {$city->full_name}"
-        : "Jewelry stores & Businesses in {$city->name}";
+        : "Jewelry stores & Businesses in {$city->full_name}";
 @endphp
 
-@section('title', $pageTitle . ' — Gleamion.com')
+@section('title', $pageTitle . ($page > 1 ? " — Page {$page}" : '') . ' — Gleamion.com')
 @section('meta_description', "Browse {$total} " . ($category ? strtolower($category->name) : 'jewelry') . " businesses in {$city->full_name}: addresses, opening hours, reviews and map.")
+
+@if($total < \App\Models\City::MIN_INDEXABLE)
+@push('head')
+    <meta name="robots" content="noindex, follow">
+@endpush
+@endif
 
 @section('content')
 <div class="max-w-6xl mx-auto px-4 py-8">
@@ -21,6 +27,9 @@
         <div>
             <p class="eyebrow mb-2">{{ $total }} {{ \Illuminate\Support\Str::plural('business', $total) }} listed</p>
             <h1 class="font-display text-4xl font-semibold">{{ $pageTitle }}</h1>
+            @if($city->description && !$category && $page === 1)
+                <p class="mt-3 text-[color:var(--stone)] leading-relaxed max-w-2xl whitespace-pre-line">{{ $city->description }}</p>
+            @endif
         </div>
         @include('partials.search', ['placeholder' => 'Search in ' . $city->name . '…', 'class' => 'lg:max-w-md'])
     </div>
@@ -46,7 +55,7 @@
 
     {{-- Businesses list --}}
     <div class="mt-8">
-        <h2 class="font-display text-2xl font-semibold mb-2">All jewelry businesses profiles in {{ $city->name }}</h2>
+        <h2 class="font-display text-2xl font-semibold mb-2">All jewelry businesses profiles in {{ $city->full_name }}</h2>
         <div class="rule-gold mb-6"></div>
 
         @if($businesses->isEmpty())
@@ -61,23 +70,26 @@
 
             @if($hasMore)
                 <div class="mt-6 text-center">
-                    <button id="loadMoreBtn" data-offset="{{ $businesses->count() }}" class="btn-ghost px-8 py-2.5 text-sm font-medium">Load more</button>
+                    <button id="loadMoreBtn" data-offset="{{ $nextOffset }}" class="btn-ghost px-8 py-2.5 text-sm font-medium">Load more</button>
                 </div>
             @endif
+            @include('partials.page-links', ['url' => url()->current(), 'page' => $page, 'pages' => $pages])
         @endif
     </div>
 
-    {{-- Biggest cities --}}
+    {{-- Nearby cities --}}
+    @if($nearbyCities->isNotEmpty())
     <div class="mt-14">
-        <h2 class="font-display text-2xl font-semibold mb-2">Biggest cities with jewelry businesses near {{ $city->name }}</h2>
+        <h2 class="font-display text-2xl font-semibold mb-2">{{ $areNearby ? 'Cities with jewelry businesses near ' . $city->full_name : 'Biggest cities with jewelry businesses' }}</h2>
         <div class="rule-gold mb-6"></div>
         <div class="flex flex-wrap gap-2">
-            @foreach($biggestCities as $bc)
+            @foreach($nearbyCities as $bc)
                 <a href="{{ $category ? route('city.category', [$bc, $category]) : route('city.show', $bc) }}"
-                   class="btn-ghost px-3 py-1.5 text-sm {{ $bc->id === $city->id ? 'border-[color:var(--gold)] text-[color:var(--gold)]' : '' }}">{{ $bc->full_name }}</a>
+                   class="btn-ghost px-3 py-1.5 text-sm">{{ $bc->full_name }}</a>
             @endforeach
         </div>
     </div>
+    @endif
 </div>
 @endsection
 

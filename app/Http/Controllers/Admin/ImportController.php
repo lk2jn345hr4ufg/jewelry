@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\City;
+use App\Support\UsState;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -107,6 +108,10 @@ class ImportController extends Controller
 
         // In-memory caches so thousands of rows don't mean thousands of queries.
         $citiesBySlug = City::pluck('id', 'slug')->all();
+        $citiesByName = []; // "albany" => [['id' => 1, 'state' => 'NY'], ['id' => 2, 'state' => 'GA']]
+        foreach (City::get(['id', 'name', 'state']) as $c) {
+            $citiesByName[Str::slug($c->name)][] = ['id' => $c->id, 'state' => UsState::normalize($c->state)];
+        }
         $categoriesByKey = Category::get()->keyBy(fn ($c) => mb_strtolower($c->name))->map->id->all();
 
         // Dedupe on name *within a city*, so chain stores in different cities stay separate.
@@ -163,15 +168,22 @@ class ImportController extends Controller
                 $cityId = null;
                 if (isset($values['city'])) {
                     $citySlug = Str::slug($values['city']);
-                    $cityId = $citiesBySlug[$citySlug] ?? null;
+                    $state = UsState::normalize($values['state'] ?? null);
+                    $cityId = $this->matchCity(
+                        $citiesByName[$citySlug] ?? [],
+                        $values['city'],
+                        $state,
+                        UsState::fromAddress(trim(($values['address'] ?? '').' '.($values['zip'] ?? '')))
+                    );
                     if (! $cityId && $citySlug !== '') {
                         $city = City::create([
                             'name' => $values['city'],
-                            'state' => $values['state'] ?? null,
+                            'state' => $state,
                             'lat' => is_numeric($values['lat'] ?? null) ? (float) $values['lat'] : null,
                             'lng' => is_numeric($values['lng'] ?? null) ? (float) $values['lng'] : null,
                         ]);
                         $cityId = $citiesBySlug[$city->slug] = $city->id;
+                        $citiesByName[$citySlug][] = ['id' => $city->id, 'state' => $state];
                     }
                 }
                 $cityId = $cityId ?? $derivedCityId ?? $defaultCity?->id;
@@ -250,6 +262,30 @@ class ImportController extends Controller
         Storage::delete('imports/'.$data['token'].'.csv');
 
         return redirect()->route('admin.import.form')->with('import_report', $report);
+    }
+
+    /**
+     * Picks among cities that share a name. Null means the city is new.
+     *
+     * @param array<int,array{id:int,state:?string}> $sameName
+     * @param ?string $state from the state column
+     * @param ?string $zipState read from the address, used only to choose between existing cities
+     */
+    protected function matchCity(array $sameName, string $name, ?string $state, ?string $zipState): ?int
+    {
+        $in = fn (?string $s) => collect($sameName)->firstWhere(fn ($c) => $c['state'] === $s)['id'] ?? null;
+
+        if ($state !== null) {
+            return $in($state) ?? $in(null);
+        }
+
+        if (count($sameName) <= 1) {
+            return $sameName[0]['id'] ?? null;
+        }
+
+        return ($zipState ? $in($zipState) : null)
+            ?? $in(null)
+            ?? throw new \RuntimeException("there are several cities called {$name}; add a state column to choose one");
     }
 
     /** Reads delimiter, headers and up to 5 sample rows. */

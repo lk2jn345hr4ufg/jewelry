@@ -9,6 +9,16 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="canonical" href="{{ \App\Support\BusinessSeo::canonical() }}">
+
+    <meta property="og:site_name" content="Gleamion.com">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:url" content="{{ \App\Support\BusinessSeo::canonical() }}">
+    <meta property="og:title" content="@yield('title', 'Gleamion.com — Jewelry Business Directory')">
+    <meta property="og:description" content="@yield('meta_description', 'Find trusted jewelry businesses near you: jewelers, watch repair, engagement rings, appraisers and more.')">
+    <meta property="og:image" content="@yield('og_image', url('/og-image.png'))">
+    <meta name="twitter:card" content="summary_large_image">
+
     @stack('head')
     <style>
         :root {

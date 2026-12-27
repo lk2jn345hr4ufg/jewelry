@@ -16,10 +16,16 @@ class CategoryController extends Controller
         $query = Business::active()
             ->with(['category', 'city'])
             ->where('category_id', $category->id)
-            ->orderBy('name');
+            ->orderBy('name')
+            ->orderBy('id');
 
         $total = (clone $query)->count();
-        $businesses = $query->take(self::PER_PAGE)->get();
+        $page = max(1, (int) request()->query('page', 1));
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        abort_if($page > $pages, 404);
+
+        $offset = ($page - 1) * self::PER_PAGE;
+        $businesses = $query->skip($offset)->take(self::PER_PAGE)->get();
 
         // Markers for the map (capped for payload size)
         $mapBusinesses = Business::active()
@@ -57,7 +63,10 @@ class CategoryController extends Controller
             'mapBusinesses' => $mapBusinesses,
             'cities' => $cities,
             'otherCategories' => $otherCategories,
-            'hasMore' => $total > self::PER_PAGE,
+            'page' => $page,
+            'pages' => $pages,
+            'nextOffset' => $offset + $businesses->count(),
+            'hasMore' => $page < $pages,
         ]);
     }
 
@@ -68,7 +77,8 @@ class CategoryController extends Controller
         $query = Business::active()
             ->with(['category', 'city'])
             ->where('category_id', $category->id)
-            ->orderBy('name');
+            ->orderBy('name')
+            ->orderBy('id');
 
         $total = (clone $query)->count();
         $businesses = $query->skip($offset)->take(self::PER_PAGE)->get();

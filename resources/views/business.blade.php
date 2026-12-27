@@ -1,7 +1,13 @@
 @extends('layouts.app')
 
 @section('title', $business->name . ($business->city ? ' — ' . $business->city->full_name : '') . ' — Gleamion.com')
-@section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) $business->about), 155))
+@section('meta_description', $business->about
+    ? \Illuminate\Support\Str::limit(strip_tags((string) $business->about), 155)
+    : $business->name . ' — ' . ($business->category?->name ?: 'jewelry business') . ($business->city ? ' in ' . $business->city->full_name : '') . '. Address, opening hours, contact details and reviews.')
+
+@push('head')
+@include('partials.business-seo')
+@endpush
 
 @section('content')
 <div class="max-w-6xl mx-auto px-4 py-8">
@@ -40,7 +46,7 @@
                 <div class="card p-5">
                     <h3 class="font-display text-xl font-semibold mb-2">Address</h3>
                     <p class="text-sm text-gray-700">{{ $business->address ?: '—' }}</p>
-                    @if($business->city)
+                    @if($business->city && \App\Support\BusinessSeo::needsCityLine($business->address))
                         <p class="text-sm text-[color:var(--stone)] mt-1">{{ $business->city->full_name }}</p>
                     @endif
                 </div>
@@ -201,7 +207,7 @@
                 <dl class="text-sm space-y-3 text-white/90">
                     <div>
                         <dt class="text-white/50 text-xs uppercase tracking-wider mb-0.5">Address</dt>
-                        <dd>{{ $business->address ?: '—' }}@if($business->city)<br>{{ $business->city->full_name }}@endif</dd>
+                        <dd>{{ $business->address ?: '—' }}@if($business->city && \App\Support\BusinessSeo::needsCityLine($business->address))<br>{{ $business->city->full_name }}@endif</dd>
                     </div>
                     @if($business->phone)
                         <div>

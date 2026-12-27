@@ -14,3 +14,4 @@
         @endforeach
     </ol>
 </nav>
+<script type="application/ld+json">{!! \App\Support\BusinessSeo::json(\App\Support\BusinessSeo::breadcrumbs($crumbs)) !!}</script>

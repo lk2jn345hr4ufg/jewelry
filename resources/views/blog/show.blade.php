@@ -3,6 +3,11 @@
 @section('title', ($post->meta_title ?: $post->title) . ' — Gleamion.com')
 @section('meta_description', $post->meta_description ?: $post->summary(160))
 
+@if($post->cover_image)
+@section('og_image', $post->cover_image)
+@endif
+@section('og_type', 'article')
+
 @section('content')
 <div class="max-w-4xl mx-auto px-4 py-10">
 
@@ -109,16 +114,6 @@
 
 @push('scripts')
 <script type="application/ld+json">
-{!! json_encode([
-    '@context' => 'https://schema.org',
-    '@type' => 'Article',
-    'headline' => $post->title,
-    'description' => $post->meta_description ?: $post->summary(160),
-    'datePublished' => optional($post->published_at ?: $post->created_at)->toAtomString(),
-    'dateModified' => optional($post->updated_at)->toAtomString(),
-    'author' => ['@type' => $post->author ? 'Person' : 'Organization', 'name' => $post->author ?: 'Gleamion.com'],
-    'publisher' => ['@type' => 'Organization', 'name' => 'Gleamion.com'],
-    'mainEntityOfPage' => route('blog.show', $post),
-] + ($post->cover_image ? ['image' => $post->cover_image] : []), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+{!! \App\Support\BusinessSeo::json(\App\Support\BusinessSeo::article($post)) !!}
 </script>
 @endpush

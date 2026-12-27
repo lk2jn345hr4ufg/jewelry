@@ -31,7 +31,7 @@
                     <label class="flex items-center gap-2 text-sm">
                         <input type="checkbox" name="cities[]" value="{{ $city->id }}"
                                @checked(in_array($city->id, old('cities', $linked)))>
-                        {{ $city->label() }}
+                        {{ $city->full_name }}
                     </label>
                 @endforeach
             </div>

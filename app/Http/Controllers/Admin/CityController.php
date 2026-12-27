@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\City;
+use App\Support\UsState;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CityController extends Controller
 {
@@ -70,10 +72,19 @@ class CityController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['nullable', 'string', 'max:150', 'unique:cities,slug' . ($id ? ",$id" : '')],
             'state' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:3000'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
             'population' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        $data['state'] = UsState::normalize($data['state'] ?? null);
+
+        if (City::twin($data['name'], $data['state'], $id)) {
+            throw ValidationException::withMessages(['name' => $data['state']
+                ? "{$data['name']}, {$data['state']} already exists."
+                : "A city called {$data['name']} already exists. Enter the state to add another one."]);
+        }
 
         $data['population'] = (int) ($data['population'] ?? 0);
 

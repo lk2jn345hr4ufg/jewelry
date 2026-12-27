@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $category->name . ' — Gleamion.com')
+@section('title', $category->name . ($page > 1 ? " — Page {$page}" : '') . ' — Gleamion.com')
 @section('meta_description', "Browse {$total} " . strtolower($category->name) . " businesses across the directory: addresses, opening hours, reviews and map, city by city.")
 
 @section('content')
@@ -30,7 +30,7 @@
                 @foreach($cities as $city)
                     <a href="{{ route('city.category', [$city, $category]) }}"
                        class="px-3 py-1.5 text-sm border border-[color:var(--line)] hover:border-[color:var(--champagne)] hover:text-[color:var(--gold)] transition-colors">
-                        {{ $city->name }} <span class="text-xs text-[color:var(--stone)]">{{ $city->businesses_count }}</span>
+                        {{ $city->full_name }} <span class="text-xs text-[color:var(--stone)]">{{ $city->businesses_count }}</span>
                     </a>
                 @endforeach
             </div>
@@ -58,9 +58,10 @@
             </div>
             @if($hasMore)
                 <div class="text-center mt-8">
-                    <button id="loadMoreBtn" data-offset="{{ $businesses->count() }}" class="btn-ghost px-8 py-2.5 text-sm font-medium">Load more</button>
+                    <button id="loadMoreBtn" data-offset="{{ $nextOffset }}" class="btn-ghost px-8 py-2.5 text-sm font-medium">Load more</button>
                 </div>
             @endif
+            @include('partials.page-links', ['url' => url()->current(), 'page' => $page, 'pages' => $pages])
         @endif
     </div>
 
